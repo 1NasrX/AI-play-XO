@@ -20,7 +20,7 @@ I will explain each file:
 -visualise:
   Uses pygame to create the board and the score for the visual effect
   ,showing the games and the AI's learning live.
--dictionary:
+-dictionary/qtable:
   Holds all my trainig data. You need to empty it if you want your AI
   to learn from zero.
 -qtable_export:
