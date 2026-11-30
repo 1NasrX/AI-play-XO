@@ -1,7 +1,9 @@
 import random
 import pickle
+import visualise
+import minimax
 
-file_path = "dictionary.pkl"
+file_path = "qtable.pkl"
 
 try:
     with open(file_path, "rb") as file:
@@ -52,12 +54,11 @@ def GameState(board:list):
     elif 0 not in board: return 0
     else: return 2 #2 for continue playing
 
-def Step(board:list, move:int, player:int):
+def Step(board:list, place:int, player:int):
     #player : 1 for X, -1 for O
-    #move = place
     done = True
     reward = 0
-    new_board = PlaceMove(board, move, player)
+    new_board = PlaceMove(board, place, player)
     if GameState(new_board) == 2: done = False
     else: reward = GameState(new_board)
     return new_board, reward ,done
@@ -73,8 +74,7 @@ def BestQ(qtable:dict, board:list):
     if len(Valables) == 0: return 0
     row = GetQValues(qtable, board)
     array = [row[i] for i in Valables]
-    number = max(array)
-    return number
+    return max(array)
 
 def UpdateQ(qtable:dict, old_board:list, place:int, reward:int, new_board:list, done:bool, alpha=0.3, gamma=0.9):
     row = GetQValues(qtable, old_board)
@@ -94,27 +94,37 @@ def ChooseMove(qtable:dict, board:list, epsilon=0.1):
     places = [x for x in range(9) if row[x]==best and x in valables]
     return random.choice(places)
 
-def PlayOneGame(qtable:dict, opponent, alpha, gamma, epsilon:float, learning=False):
-    #oppenent is a function
+def PlayOneGame(qtable:dict, opponent, alpha:float, gamma:float, epsilon:float, learning=False):
+    #--oppenent is a function
     board = [0]*9
+    #visualise.DisplayBoard(board)
     while LegalMoves(board):
         old_board = board
         move = ChooseMove(qtable, board,epsilon)
         new_board, reward, done = Step(board, move, 1)
-        ShowBoard(new_board)
+        #visualise.DisplayBoard(new_board)
         if not done:
             new_board, reward, done = Step(new_board, opponent(new_board), -1)
-            ShowBoard(new_board)
+            #visualise.DisplayBoard(new_board)
         if learning:
             UpdateQ(qtable,old_board,move,reward,new_board,done,alpha,gamma)
         if done:
+            #visualise.DisplayBoard(new_board)
+            visualise.data.IncrementScore(reward)
+            visualise.data.IncrementGames()
             return reward
         board = new_board
 
 def Training():
-    for i in range(1000):
-        board = [0]*9
-        PlayOneGame(dictionary,Mychoice,0.5,0.9,0,False)
+    #visualise.pygame.init()
+    for i in range(10000):
+        PlayOneGame(dictionary,minimax.bestOmove,0.5,0.9,0,True)
+    print("Wins : ",visualise.data.win)
+    print("Draws : ",visualise.data.draw)
+    print("Losses : ",visualise.data.loss)
+    #visualise.pygame.quit()
+
+#Training()
 
 with open(file_path, "wb") as file:
     pickle.dump(dictionary, file)
